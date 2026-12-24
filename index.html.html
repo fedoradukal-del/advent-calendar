@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>12 Ночей — Telegram Адвент-Календарь</title>
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-velvet: #12060a;
+      --bg-wine: #2b0a14;
+      --gold: #e5c07b;
+      --gold-dim: #b38f4d;
+      --gold-glow: rgba(229, 192, 123, 0.35);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #3d0f1d 0%, #1c070e 45%, #0d0306 100%);
+      color: #f8efe6;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(16px + var(--safe-bottom));
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .font-serif-luxury {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Эффект бархатного стекла */
+    .velvet-card {
+      background: linear-gradient(145deg, rgba(58, 15, 29, 0.74), rgba(24, 6, 12, 0.89));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(229, 192, 123, 0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 210, 0.12);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .velvet-card:active {
+      transform: scale(0.97);
+    }
+
+    @media (hover: hover) {
+      .velvet-card:hover {
+        border-color: rgba(229, 192, 123, 0.65);
+        box-shadow: 0 16px 42px rgba(0, 0, 0, 0.7), 0 0 22px rgba(229, 192, 123, 0.2);
+        transform: translateY(-3px);
+      }
+    }
+
+    .velvet-card.unlocked {
+      border-color: rgba(229, 192, 123, 0.55);
+      background: linear-gradient(145deg, rgba(84, 21, 41, 0.8), rgba(35, 9, 18, 0.92));
+    }
+
+    .velvet-card.opened {
+      border-color: rgba(229, 192, 123, 0.82);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 18px rgba(229, 192, 123, 0.28);
+    }
+
+    /* Анимация покачивания для закрытых дней */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-6px) rotate(-1.5deg); }
+      40% { transform: translateX(6px) rotate(1.5deg); }
+      60% { transform: translateX(-4px) rotate(-1deg); }
+      80% { transform: translateX(4px) rotate(1deg); }
+    }
+
+    .shake-animation {
+      animation: gentleShake 0.5s ease-in-out;
+    }
+
+    /* Анимация открытия подарка / модалки */
+    @keyframes revealGift {
+      0% {
+        opacity: 0;
+        transform: scale(0.88) perspective(800px) rotateX(10deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) perspective(800px) rotateX(0deg);
+      }
+    }
+
+    .reveal-gift {
+      animation: revealGift 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+
+    .glow-dot {
+      animation: pulseGlow 2.8s ease-in-out infinite;
+    }
+
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #12060a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4e1a2a;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-[#e5c07b]/30 selection:text-[#f8efe6]">
+
+  <!-- Канвас с мягким снегом и золотыми искрами -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Контейнер для уведомлений -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none" style="bottom: calc(18px + var(--safe-bottom));"></div>
+
+  <!-- Основной контент -->
+  <div class="relative z-10 max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-8">
+
+    <!-- Верхняя панель управления -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-7 sm:mb-10">
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-[#e5c07b] to-[#8c682c] flex items-center justify-center shadow-lg shadow-[#e5c07b]/25 shrink-0">
+            <svg class="w-5 h-5 text-[#1a060c]" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2l2.39 6.96L21.5 9.2l-5.6 4.46 1.85 6.98L12 16.5l-5.75 4.14 1.85-6.98-5.6-4.46 7.11-.24L12 2z"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span id="mode-badge" class="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-[#e5c07b] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#e5c07b] glow-dot"></span>
+              Режим: Просмотр
+            </span>
+            <span id="tg-status-badge" class="text-[10px] text-[#e6d5c8]/60 flex items-center gap-1 mt-0.5">
+              <span>Telegram Mini App готов</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Удобные для пальца кнопки действий -->
+      <div class="flex items-center gap-2">
+        <button id="open-tg-guide-btn" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full velvet-card text-xs sm:text-sm font-medium text-[#e5c07b] cursor-pointer min-h-[42px]">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          <span>Инструкция для Telegram</span>
+        </button>
+
+        <button id="toggle-editor-btn" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-full velvet-card text-xs sm:text-sm font-medium text-[#f8efe6] hover:text-[#e5c07b] cursor-pointer min-h-[42px]">
+          <svg class="w-4 h-4 text-[#e5c07b] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
+          </svg>
+          <span id="editor-btn-text">Редактор / Загрузка</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Панель настроек редактора -->
+    <section id="editor-toolbar" class="hidden mb-7 rounded-2xl velvet-card p-4 sm:p-5 border border-[#e5c07b]/40">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-serif-luxury text-2xl text-[#e5c07b] font-semibold">Панель управления календарём</h2>
+          <p class="text-xs sm:text-sm text-[#e8d8ca]/80 mt-0.5">Нажмите на любую карточку ниже, чтобы загрузить фото и подпись. Всё сохраняется локально в IndexedDB.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="inline-flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-black/35 border border-[#e5c07b]/25 cursor-pointer select-none min-h-[42px]">
+            <input type="checkbox" id="unlock-all-toggle" class="sr-only peer">
+            <div class="w-10 h-5 bg-white/15 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#f8efe6] after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-[#e5c07b]"></div>
+            <span class="text-xs sm:text-sm text-[#f8efe6]">Тестовый режим</span>
+          </label>
+
+          <button id="pin-settings-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-black/35 border border-[#e5c07b]/25 text-xs sm:text-sm text-[#e5c07b] hover:bg-[#e5c07b]/15 transition cursor-pointer min-h-[42px]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            <span id="pin-status-text">Задать PIN</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Приветствие и заголовок -->
+    <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
+      <p class="text-[11px] sm:text-xs uppercase tracking-[0.32em] text-[#e5c07b]/90 mb-2">25 декабря — 5 января</p>
+      <h1 class="font-serif-luxury text-4xl sm:text-6xl font-semibold tracking-wide text-transparent bg-clip-text bg-gradient-to-b from-[#fff5e4] via-[#e5c07b] to-[#b38f4d] drop-shadow-sm mb-3">
+        12 Ночей для Тебя
+      </h1>
+      <p id="greeting-text" class="text-sm sm:text-base text-[#f0dfd0]/90 font-normal mb-2"></p>
+      <p class="text-xs sm:text-sm text-[#e6d5c8]/70 leading-relaxed font-light">
+        Открывай по одному окошку каждый день и забирай свои маленькие тайны.
+      </p>
+    </div>
+
+    <!-- Сетка из 12 карточек -->
+    <main id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      <!-- Карточки создаются через JS -->
+    </main>
+
+    <!-- Подвал -->
+    <footer class="mt-10 sm:mt-14 text-center text-[11px] text-[#e6d5c8]/45">
+      Создано с любовью • Фотографии хранятся локально на этом устройстве
+    </footer>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПРОСМОТР ДНЯ -->
+  <div id="view-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-5 bg-black/85 backdrop-blur-md">
+    <div class="relative w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-3xl velvet-card border border-[#e5c07b]/50 reveal-gift">
+      <button id="close-view-modal" aria-label="Закрыть" class="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full bg-black/55 border border-[#e5c07b]/40 text-[#f8efe6] hover:text-[#e5c07b] flex items-center justify-center transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <div class="p-5 sm:p-7 text-center">
+        <span id="view-modal-date" class="inline-block text-xs uppercase tracking-[0.26em] text-[#e5c07b] mb-1.5">25 Декабря</span>
+        <h3 id="view-modal-title" class="font-serif-luxury text-3xl text-[#fff5e4] mb-4">Твой сюрприз</h3>
+
+        <div class="relative rounded-2xl overflow-hidden bg-black/45 border border-[#e5c07b]/25 mb-4 min-h-[240px] flex items-center justify-center">
+          <img id="view-modal-img" src="" alt="Сюрприз" class="hidden w-full h-auto max-h-[55dvh] object-contain mx-auto">
+          <div id="view-placeholder" class="p-8 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-[#e5c07b]/10 border border-[#e5c07b]/30 flex items-center justify-center">
+              <svg class="w-7 h-7 text-[#e5c07b]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/>
+              </svg>
+            </div>
+            <p class="font-serif-luxury text-2xl text-[#e5c07b]">Сюрприз скоро появится</p>
+            <p class="text-xs text-[#e6d5c8]/65 mt-1">Этот подарок ещё готовится специально для тебя</p>
+          </div>
+        </div>
+
+        <p id="view-modal-note" class="font-serif-luxury italic text-xl sm:text-2xl text-[#f3e4d7] leading-relaxed whitespace-pre-line"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ДНЯ -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-5 bg-black/85 backdrop-blur-md">
+    <div class="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl velvet-card border border-[#e5c07b]/50 p-5 sm:p-7 reveal-gift">
+      <button id="close-edit-modal" aria-label="Закрыть" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-black/55 border border-[#e5c07b]/40 text-[#f8efe6] hover:text-[#e5c07b] flex items-center justify-center transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <span id="edit-modal-date" class="inline-block text-xs uppercase tracking-[0.25em] text-[#e5c07b] mb-1">25 Декабря</span>
+      <h3 class="font-serif-luxury text-3xl text-[#fff5e4] mb-4">Настроить окошко</h3>
+
+      <div class="mb-4">
+        <label class="block text-xs uppercase tracking-wider text-[#e5c07b]/90 mb-2">Фотография</label>
+        <div id="edit-preview-box" class="relative rounded-2xl overflow-hidden bg-black/45 border border-dashed border-[#e5c07b]/45 min-h-[175px] flex flex-col items-center justify-center p-4 text-center cursor-pointer">
+          <img id="edit-preview-img" src="" alt="Предпросмотр" class="hidden w-full max-h-56 object-contain rounded-xl mb-2">
+          <div id="edit-upload-prompt" class="flex flex-col items-center">
+            <svg class="w-9 h-9 text-[#e5c07b]/80 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <p class="text-sm text-[#f8efe6]">Нажмите, чтобы выбрать фото</p>
+            <p class="text-[11px] text-[#e6d5c8]/55 mt-0.5">Сохранится в памяти браузера (IndexedDB)</p>
+          </div>
+          <input type="file" id="photo-input" accept="image/*" class="hidden">
+        </div>
+
+        <div class="flex items-center gap-2 mt-2.5">
+          <button type="button" id="choose-photo-btn" class="flex-1 py-3 px-4 rounded-xl bg-[#e5c07b]/15 border border-[#e5c07b]/40 text-xs sm:text-sm text-[#e5c07b] cursor-pointer">
+            Выбрать / Заменить фото
+          </button>
+          <button type="button" id="delete-photo-btn" class="hidden py-3 px-4 rounded-xl bg-red-950/60 border border-red-400/35 text-xs sm:text-sm text-red-200 cursor-pointer">
+            Удалить
+          </button>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label for="note-input" class="block text-xs uppercase tracking-wider text-[#e5c07b]/90 mb-2">Подпись / записка</label>
+        <textarea id="note-input" rows="3" placeholder="Например: Самый тёплый вечер этого декабря..." class="w-full rounded-xl bg-black/45 border border-[#e5c07b]/30 focus:border-[#e5c07b] focus:outline-none px-4 py-3 text-sm text-[#f8efe6] placeholder:text-[#e6d5c8]/35 resize-none"></textarea>
+      </div>
+
+      <div class="mb-5 flex items-center justify-between p-3.5 rounded-xl bg-black/30 border border-[#e5c07b]/20">
+        <div>
+          <p class="text-sm text-[#f8efe6]">Открыть до наступления даты</p>
+          <p class="text-[11px] text-[#e6d5c8]/60">Снять замок только с этого дня</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="day-unlock-toggle" class="sr-only peer">
+          <div class="w-10 h-5 bg-white/15 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#f8efe6] after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#e5c07b]"></div>
+        </label>
+      </div>
+
+      <button id="save-day-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#e5c07b] to-[#c49b50] text-[#1a060c] font-semibold text-sm shadow-lg shadow-[#e5c07b]/20 cursor-pointer">
+        Сохранить изменения
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ИНСТРУКЦИЯ ДЛЯ TELEGRAM -->
+  <div id="tg-guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3.5 sm:p-5 bg-black/85 backdrop-blur-md">
+    <div class="relative w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-3xl velvet-card border border-[#e5c07b]/50 p-5 sm:p-7 reveal-gift">
+      <button id="close-tg-guide-modal" aria-label="Закрыть" class="absolute top-3.5 right-3.5 w-10 h-10 rounded-full bg-black/55 border border-[#e5c07b]/40 text-[#f8efe6] hover:text-[#e5c07b] flex items-center justify-center transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-[#e5c07b] mb-1.5">
+        <span>Подключение Mini App</span>
+      </div>
+      <h3 class="font-serif-luxury text-3xl text-[#fff5e4] mb-4">Как запустить в Telegram</h3>
+
+      <ol class="space-y-3.5 text-sm text-[#e8d8ca]/90 leading-relaxed">
+        <li class="p-3.5 rounded-2xl bg-black/35 border border-[#e5c07b]/20">
+          <span class="font-semibold text-[#e5c07b]">1. Разместите этот файл на HTTPS-хостинге</span>
+          <p class="text-xs text-[#e6d5c8]/75 mt-1">Загрузите <code class="text-[#e5c07b]">advent_calendar.html</code> (переименовав в <code class="text-[#e5c07b]">index.html</code>) на <b>GitHub Pages</b>, <b>Vercel</b> или <b>Netlify</b> и скопируйте ссылку (обязательно с <code class="text-[#e5c07b]">https://</code>).</p>
+        </li>
+        <li class="p-3.5 rounded-2xl bg-black/35 border border-[#e5c07b]/20">
+          <span class="font-semibold text-[#e5c07b]">2. Создайте бота в @BotFather</span>
+          <p class="text-xs text-[#e6d5c8]/75 mt-1">Откройте <code class="text-[#e5c07b]">@BotFather</code> в Telegram, отправьте команду <code class="text-[#e5c07b]">/newbot</code>, задайте имя и username.</p>
+        </li>
+        <li class="p-3.5 rounded-2xl bg-black/35 border border-[#e5c07b]/20">
+          <span class="font-semibold text-[#e5c07b]">3. Привяжите календарь к боту</span>
+          <p class="text-xs text-[#e6d5c8]/75 mt-1">Отправьте <code class="text-[#e5c07b]">/setmenubutton</code> (или <code class="text-[#e5c07b]">/newapp</code>), выберите вашего бота и вставьте полученную HTTPS-ссылку. Придумайте короткое название кнопки (например, <i>Открыть календарь</i>).</p>
+        </li>
+      </ol>
+
+      <div class="mt-4 p-3 rounded-xl bg-[#e5c07b]/10 border border-[#e5c07b]/30 text-[11px] sm:text-xs text-[#f3e4d7]">
+        <b>Важно:</b> Поскольку фотографии хранятся в локальном IndexedDB браузера, загружайте фото на том же устройстве, где будете открывать календарь, либо используйте серверное хранилище для синхронизации между двумя телефонами.
+      </div>
+
+      <button id="tg-guide-ok-btn" class="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-[#e5c07b] to-[#c49b50] text-[#1a060c] font-semibold text-sm cursor-pointer">
+        Понятно
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: PIN-КОД -->
+  <div id="pin-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl velvet-card border border-[#e5c07b]/50 p-6 text-center reveal-gift">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-[#e5c07b]/15 border border-[#e5c07b]/40 flex items-center justify-center text-[#e5c07b]">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+      </div>
+      <h3 id="pin-modal-title" class="font-serif-luxury text-2xl text-[#fff5e4] mb-1">Введите PIN-код</h3>
+      <p id="pin-modal-desc" class="text-xs text-[#e6d5c8]/70 mb-5">Чтобы открыть режим редактирования</p>
+
+      <input type="password" id="pin-input" maxlength="8" inputmode="numeric" placeholder="••••" class="w-full text-center tracking-[0.5em] text-xl rounded-xl bg-black/50 border border-[#e5c07b]/35 focus:border-[#e5c07b] focus:outline-none py-3 mb-4 text-[#f8efe6]">
+
+      <div class="flex gap-2">
+        <button id="pin-cancel-btn" class="flex-1 py-3 rounded-xl bg-white/10 text-sm text-[#f8efe6] cursor-pointer">Отмена</button>
+        <button id="pin-confirm-btn" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#e5c07b] to-[#c49b50] text-sm font-semibold text-[#1a060c] cursor-pointer">Готово</button>
+      </div>
+      <button id="pin-remove-btn" class="hidden mt-3 text-xs text-red-300/85 underline cursor-pointer">Отключить PIN-код</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. ИНТЕГРАЦИЯ TELEGRAM WEB APP SDK
+    // =========================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const isInsideTelegram = Boolean(tg && tg.initData && tg.initData.length > 0);
+
+    function haptic(type = 'light') {
+      try {
+        if (!tg || !tg.HapticFeedback) return;
+        if (type === 'success' || type === 'warning' || type === 'error') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    function initTelegram() {
+      const greetingEl = document.getElementById('greeting-text');
+      const tgStatusEl = document.getElementById('tg-status-badge');
+      const firstName = tg?.initDataUnsafe?.user?.first_name;
+
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#12060a');
+          if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#12060a');
+        } catch (_) {}
+      }
+
+      if (firstName) {
+        greetingEl.textContent = `С наступающим, ${firstName}! Пусть эти 12 ночей будут особенно тёплыми.`;
+        tgStatusEl.innerHTML = `<span class="text-emerald-300">●</span> Открыто в Telegram (${firstName})`;
+      } else {
+        greetingEl.textContent = 'Самые тёплые и особенные мгновения этой зимы — только для тебя.';
+        tgStatusEl.innerHTML = isInsideTelegram
+          ? `<span class="text-emerald-300">●</span> Открыто в Telegram Mini App`
+          : `Готово к подключению через @BotFather`;
+      }
+
+      if (tg && tg.BackButton) {
+        tg.BackButton.onClick(() => {
+          if (closeTopModal()) {
+            haptic('light');
+          } else if (isEditorMode) {
+            isEditorMode = false;
+            updateModeUI();
+            haptic('light');
+          }
+        });
+      }
+    }
+
+    function syncBackButton() {
+      if (!tg || !tg.BackButton) return;
+      const anyModalOpen = ['view-modal', 'edit-modal', 'tg-guide-modal', 'pin-modal']
+        .some(id => !document.getElementById(id).classList.contains('hidden'));
+      if (anyModalOpen || isEditorMode) {
+        tg.BackButton.show();
+      } else {
+        tg.BackButton.hide();
+      }
+    }
+
+    // =========================================================
+    // 2. КОНФИГУРАЦИЯ ДНЕЙ (25 Декабря — 5 Января)
+    // =========================================================
+    const DAYS = [
+      { id: 1,  month: 11, day: 25, label: '25 Декабря' },
+      { id: 2,  month: 11, day: 26, label: '26 Декабря' },
+      { id: 3,  month: 11, day: 27, label: '27 Декабря' },
+      { id: 4,  month: 11, day: 28, label: '28 Декабря' },
+      { id: 5,  month: 11, day: 29, label: '29 Декабря' },
+      { id: 6,  month: 11, day: 30, label: '30 Декабря' },
+      { id: 7,  month: 11, day: 31, label: '31 Декабря' },
+      { id: 8,  month: 0,  day: 1,  label: '1 Января' },
+      { id: 9,  month: 0,  day: 2,  label: '2 Января' },
+      { id: 10, month: 0,  day: 3,  label: '3 Января' },
+      { id: 11, month: 0,  day: 4,  label: '4 Января' },
+      { id: 12, month: 0,  day: 5,  label: '5 Января' }
+    ];
+
+    const nowInit = new Date();
+    const SEASON_START_YEAR = nowInit.getMonth() === 0 ? nowInit.getFullYear() - 1 : nowInit.getFullYear();
+
+    function getDayTargetDate(dayObj) {
+      const year = dayObj.month === 11 ? SEASON_START_YEAR : SEASON_START_YEAR + 1;
+      return new Date(year, dayObj.month, dayObj.day, 0, 0, 0, 0);
+    }
+
+    // =========================================================
+    // 3. INDEXED DB (хранение фото и подписей)
+    // =========================================================
+    const DB_NAME = 'AdventCalendarTG_DB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'days';
+    let db = null;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getAllDayData() {
+      return new Promise((resolve) => {
+        if (!db) return resolve({});
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const map = {};
+          for (const item of req.result) map[item.id] = item;
+          resolve(map);
+        };
+        req.onerror = () => resolve({});
+      });
+    }
+
+    function saveDayData(record) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).put(record);
+        req.onsuccess = () => resolve();
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    // =========================================================
+    // 4. СОСТОЯНИЕ И УТИЛИТЫ
+    // =========================================================
+    let isEditorMode = false;
+    let dayRecords = {};
+    let currentEditingId = null;
+    let pendingPhotoBlob = undefined;
+    let activeObjectUrls = [];
+    let pinModalPurpose = 'verify';
+
+    const getUnlockAll = () => localStorage.getItem('advent_unlock_all') === 'true';
+    const setUnlockAll = (val) => localStorage.setItem('advent_unlock_all', val ? 'true' : 'false');
+    const getPin = () => localStorage.getItem('advent_pin') || '';
+    const setPin = (val) => val ? localStorage.setItem('advent_pin', val) : localStorage.removeItem('advent_pin');
+
+    function showToast(message, type = 'gold') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'error' ? 'border-red-400/50 text-red-100' : 'border-[#e5c07b]/50 text-[#f8efe6]';
+      toast.className = `pointer-events-auto rounded-2xl velvet-card ${borderClass} px-4 py-3 text-center text-xs sm:text-sm shadow-2xl transition-all duration-300 opacity-0 translate-y-2`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function isDayUnlocked(dayObj) {
+      if (getUnlockAll()) return true;
+      const rec = dayRecords[dayObj.id];
+      if (rec && rec.forceUnlock) return true;
+      return new Date() >= getDayTargetDate(dayObj);
+    }
+
+    function formatTimeRemaining(targetDate) {
+      const diff = targetDate - new Date();
+      if (diff <= 0) return 'Уже можно открыть!';
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const parts = [];
+      if (days > 0) parts.push(`${days} дн.`);
+      if (hours > 0 || days > 0) parts.push(`${hours} ч.`);
+      parts.push(`${mins} мин.`);
+      return parts.join(' ');
+    }
+
+    function clearObjectUrls() {
+      activeObjectUrls.forEach(url => URL.revokeObjectURL(url));
+      activeObjectUrls = [];
+    }
+
+    // =========================================================
+    // 5. ОТРИСОВКА СЕТКИ
+    // =========================================================
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      DAYS.forEach((dayObj, index) => {
+        const rec = dayRecords[dayObj.id] || {};
+        const hasPhoto = Boolean(rec.photo);
+        const unlocked = isDayUnlocked(dayObj);
+        const isOpened = Boolean(rec.opened);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `group relative velvet-card rounded-2xl sm:rounded-3xl p-4 sm:p-5 flex flex-col items-center justify-between text-center min-h-[158px] sm:min-h-[188px] cursor-pointer overflow-hidden ${unlocked ? 'unlocked' : ''} ${isOpened && !isEditorMode ? 'opened' : ''}`;
+
+        const topRow = document.createElement('div');
+        topRow.className = 'w-full flex items-center justify-between text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-[#e5c07b]/75 z-10';
+        topRow.innerHTML = `
+          <span>День ${String(index + 1).padStart(2, '0')}</span>
+          ${isEditorMode
+            ? `<span class="${hasPhoto ? 'text-emerald-300' : 'text-[#e5c07b]/55'}">${hasPhoto ? '● Фото' : '○ Пусто'}</span>`
+            : unlocked
+              ? `<span class="text-[#e5c07b]">${isOpened ? 'Открыто' : 'Ждёт тебя'}</span>`
+              : `<span class="text-[#e6d5c8]/45">Скоро</span>`
+          }
+        `;
+        card.appendChild(topRow);
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = `my-2.5 w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center border transition duration-300 z-10 ${
+          unlocked || isEditorMode
+            ? 'bg-[#e5c07b]/15 border-[#e5c07b]/45 text-[#e5c07b]'
+            : 'bg-black/35 border-white/10 text-[#e6d5c8]/50'
+        }`;
+
+        if (isEditorMode) {
+          iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/></svg>`;
+        } else if (unlocked) {
+          iconWrap.innerHTML = `<svg class="w-6 h-6 sm:w-7 sm:h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 11.25v8.25a1.5 1.5 0 01-1.5 1.5H5.25a1.5 1.5 0 01-1.5-1.5v-8.25M12 4.875A2.625 2.625 0 109.375 7.5H12m0-2.625V7.5m0-2.625A2.625 2.625 0 1114.625 7.5H12m0 0V21m-8.625-9.75h18c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125h-18c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>`;
+        } else {
+          iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>`;
+        }
+        card.appendChild(iconWrap);
+
+        const title = document.createElement('div');
+        title.className = 'z-10';
+        title.innerHTML = `
+          <div class="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#fff5e4] leading-none">${dayObj.label}</div>
+          <div class="text-[11px] text-[#e6d5c8]/60 mt-1.5 truncate max-w-[130px] mx-auto">
+            ${isEditorMode ? (rec.note ? 'Есть записка' : 'Нажми для фото') : (unlocked ? 'Открыть сюрприз' : 'Тайна под замком')}
+          </div>
+        `;
+        card.appendChild(title);
+
+        card.addEventListener('click', () => handleCardClick(dayObj, card));
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 6. ОБРАБОТКА НАЖАТИЙ И МОДАЛЬНЫЕ ОКНА
+    // =========================================================
+    async function handleCardClick(dayObj, cardEl) {
+      if (isEditorMode) {
+        haptic('light');
+        openEditModal(dayObj);
+        return;
+      }
+
+      if (!isDayUnlocked(dayObj)) {
+        haptic('warning');
+        cardEl.classList.remove('shake-animation');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('shake-animation');
+        showToast(`Ещё немного терпения ✨ «${dayObj.label}» откроется через ${formatTimeRemaining(getDayTargetDate(dayObj))}`);
+        return;
+      }
+
+      haptic('medium');
+      const rec = dayRecords[dayObj.id] || { id: dayObj.id, note: '', forceUnlock: false, photo: null };
+      if (!rec.opened) {
+        rec.opened = true;
+        dayRecords[dayObj.id] = rec;
+        await saveDayData(rec);
+        renderCalendar();
+      }
+
+      openViewModal(dayObj);
+    }
+
+    function openViewModal(dayObj) {
+      clearObjectUrls();
+      const rec = dayRecords[dayObj.id] || {};
+      const modal = document.getElementById('view-modal');
+      const img = document.getElementById('view-modal-img');
+      const placeholder = document.getElementById('view-placeholder');
+      const note = document.getElementById('view-modal-note');
+
+      document.getElementById('view-modal-date').textContent = dayObj.label;
+      document.getElementById('view-modal-title').textContent = rec.photo ? 'Для тебя с любовью' : 'Окошко дня';
+
+      if (rec.photo) {
+        const url = URL.createObjectURL(rec.photo);
+        activeObjectUrls.push(url);
+        img.src = url;
+        img.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+      }
+
+      note.textContent = rec.note ? `«${rec.note}»` : '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBackButton();
+    }
+
+    function closeViewModal() {
+      const modal = document.getElementById('view-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      clearObjectUrls();
+      syncBackButton();
+    }
+
+    function openEditModal(dayObj) {
+      clearObjectUrls();
+      currentEditingId = dayObj.id;
+      pendingPhotoBlob = undefined;
+
+      const rec = dayRecords[dayObj.id] || {};
+      document.getElementById('edit-modal-date').textContent = dayObj.label;
+      document.getElementById('note-input').value = rec.note || '';
+      document.getElementById('day-unlock-toggle').checked = Boolean(rec.forceUnlock);
+
+      const previewImg = document.getElementById('edit-preview-img');
+      const uploadPrompt = document.getElementById('edit-upload-prompt');
+      const deleteBtn = document.getElementById('delete-photo-btn');
+
+      if (rec.photo) {
+        const url = URL.createObjectURL(rec.photo);
+        activeObjectUrls.push(url);
+        previewImg.src = url;
+        previewImg.classList.remove('hidden');
+        uploadPrompt.classList.add('hidden');
+        deleteBtn.classList.remove('hidden');
+      } else {
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        uploadPrompt.classList.remove('hidden');
+        deleteBtn.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('edit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBackButton();
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('photo-input').value = '';
+      currentEditingId = null;
+      pendingPhotoBlob = undefined;
+      clearObjectUrls();
+      syncBackButton();
+    }
+
+    function openTgGuideModal() {
+      haptic('light');
+      const modal = document.getElementById('tg-guide-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBackButton();
+    }
+
+    function closeTgGuideModal() {
+      const modal = document.getElementById('tg-guide-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncBackButton();
+    }
+
+    function openPinModal(purpose) {
+      pinModalPurpose = purpose;
+      const modal = document.getElementById('pin-modal');
+      const input = document.getElementById('pin-input');
+      const removeBtn = document.getElementById('pin-remove-btn');
+      input.value = '';
+
+      if (purpose === 'verify') {
+        document.getElementById('pin-modal-title').textContent = 'Введите PIN-код';
+        document.getElementById('pin-modal-desc').textContent = 'Чтобы открыть режим редактирования';
+        removeBtn.classList.add('hidden');
+      } else {
+        document.getElementById('pin-modal-title').textContent = 'Защита редактора';
+        document.getElementById('pin-modal-desc').textContent = 'Придумайте короткий PIN-код (от 3 цифр)';
+        removeBtn.classList.toggle('hidden', !getPin());
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      syncBackButton();
+      setTimeout(() => input.focus(), 80);
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      syncBackButton();
+    }
+
+    function closeTopModal() {
+      if (!document.getElementById('pin-modal').classList.contains('hidden')) { closePinModal(); return true; }
+      if (!document.getElementById('tg-guide-modal').classList.contains('hidden')) { closeTgGuideModal(); return true; }
+      if (!document.getElementById('edit-modal').classList.contains('hidden')) { closeEditModal(); return true; }
+      if (!document.getElementById('view-modal').classList.contains('hidden')) { closeViewModal(); return true; }
+      return false;
+    }
+
+    async function handleSaveDay() {
+      if (currentEditingId === null) return;
+      const existing = dayRecords[currentEditingId] || { id: currentEditingId, opened: false, photo: null };
+      const updated = {
+        ...existing,
+        id: currentEditingId,
+        note: document.getElementById('note-input').value.trim(),
+        forceUnlock: document.getElementById('day-unlock-toggle').checked,
+        photo: pendingPhotoBlob === undefined ? existing.photo : pendingPhotoBlob
+      };
+
+      try {
+        await saveDayData(updated);
+        dayRecords[currentEditingId] = updated;
+        renderCalendar();
+        closeEditModal();
+        haptic('success');
+        showToast('Окошко сохранено ✨');
+      } catch (_) {
+        haptic('error');
+        showToast('Не удалось сохранить. Попробуйте другое фото.', 'error');
+      }
+    }
+
+    function updateModeUI() {
+      const badge = document.getElementById('mode-badge');
+      const toolbar = document.getElementById('editor-toolbar');
+      const btnText = document.getElementById('editor-btn-text');
+
+      if (isEditorMode) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 glow-dot"></span> Режим: Редактор`;
+        toolbar.classList.remove('hidden');
+        btnText.textContent = 'К календарю';
+      } else {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#e5c07b] glow-dot"></span> Режим: Просмотр`;
+        toolbar.classList.add('hidden');
+        btnText.textContent = 'Редактор / Загрузка';
+      }
+
+      document.getElementById('pin-status-text').textContent = getPin() ? 'Изменить PIN' : 'Задать PIN';
+      renderCalendar();
+      syncBackButton();
+    }
+
+    // =========================================================
+    // 7. СНЕГОПАД И ЗОЛОТЫЕ ПЫЛИНКИ
+    // =========================================================
+    function startSnowfall() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const particles = [];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      for (let i = 0; i < 45; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.1 + 0.7,
+          speedY: Math.random() * 0.6 + 0.2,
+          speedX: (Math.random() - 0.5) * 0.3,
+          gold: Math.random() > 0.52,
+          alpha: Math.random() * 0.55 + 0.2
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of particles) {
+          p.y += p.speedY;
+          p.x += p.speedX;
+          if (p.y > h) { p.y = -5; p.x = Math.random() * w; }
+          if (p.x > w) p.x = 0;
+          if (p.x < 0) p.x = w;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.gold
+            ? `rgba(229, 192, 123, ${p.alpha})`
+            : `rgba(255, 245, 236, ${p.alpha * 0.8})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // =========================================================
+    // 8. ЗАПУСК
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      initTelegram();
+      startSnowfall();
+      await initDB();
+      dayRecords = await getAllDayData();
+
+      document.getElementById('unlock-all-toggle').checked = getUnlockAll();
+      updateModeUI();
+
+      document.getElementById('open-tg-guide-btn').addEventListener('click', openTgGuideModal);
+      document.getElementById('close-tg-guide-modal').addEventListener('click', closeTgGuideModal);
+      document.getElementById('tg-guide-ok-btn').addEventListener('click', closeTgGuideModal);
+      document.getElementById('tg-guide-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'tg-guide-modal') closeTgGuideModal();
+      });
+
+      document.getElementById('toggle-editor-btn').addEventListener('click', () => {
+        haptic('light');
+        if (!isEditorMode && getPin()) openPinModal('verify');
+        else { isEditorMode = !isEditorMode; updateModeUI(); }
+      });
+
+      document.getElementById('unlock-all-toggle').addEventListener('change', (e) => {
+        haptic('light');
+        setUnlockAll(e.target.checked);
+        renderCalendar();
+        showToast(e.target.checked ? 'Тестовый режим включён' : 'Блокировка по датам активна');
+      });
+
+      document.getElementById('pin-settings-btn').addEventListener('click', () => {
+        haptic('light');
+        openPinModal('set');
+      });
+      document.getElementById('pin-cancel-btn').addEventListener('click', closePinModal);
+      document.getElementById('pin-remove-btn').addEventListener('click', () => {
+        setPin('');
+        closePinModal();
+        updateModeUI();
+        haptic('success');
+        showToast('PIN-код отключён');
+      });
+
+      document.getElementById('pin-confirm-btn').addEventListener('click', () => {
+        const val = document.getElementById('pin-input').value.trim();
+        if (pinModalPurpose === 'verify') {
+          if (val === getPin()) {
+            haptic('success');
+            closePinModal();
+            isEditorMode = true;
+            updateModeUI();
+          } else {
+            haptic('error');
+            showToast('Неверный PIN-код', 'error');
+          }
+        } else {
+          if (val.length < 3) {
+            haptic('error');
+            showToast('Введите минимум 3 символа', 'error');
+            return;
+          }
+          setPin(val);
+          closePinModal();
+          updateModeUI();
+          haptic('success');
+          showToast('PIN-код сохранён 🔒');
+        }
+      });
+
+      document.getElementById('close-view-modal').addEventListener('click', closeViewModal);
+      document.getElementById('view-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'view-modal') closeViewModal();
+      });
+
+      document.getElementById('close-edit-modal').addEventListener('click', closeEditModal);
+      document.getElementById('edit-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'edit-modal') closeEditModal();
+      });
+
+      const photoInput = document.getElementById('photo-input');
+      document.getElementById('choose-photo-btn').addEventListener('click', () => photoInput.click());
+      document.getElementById('edit-preview-box').addEventListener('click', () => photoInput.click());
+
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        pendingPhotoBlob = file;
+        const url = URL.createObjectURL(file);
+        activeObjectUrls.push(url);
+        const previewImg = document.getElementById('edit-preview-img');
+        previewImg.src = url;
+        previewImg.classList.remove('hidden');
+        document.getElementById('edit-upload-prompt').classList.add('hidden');
+        document.getElementById('delete-photo-btn').classList.remove('hidden');
+      });
+
+      document.getElementById('delete-photo-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        pendingPhotoBlob = null;
+        photoInput.value = '';
+        const previewImg = document.getElementById('edit-preview-img');
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        document.getElementById('edit-upload-prompt').classList.remove('hidden');
+        document.getElementById('delete-photo-btn').classList.add('hidden');
+      });
+
+      document.getElementById('save-day-btn').addEventListener('click', handleSaveDay);
+    });
+  </script>
+</body>
+</html>
