@@ -1008,86 +1008,47 @@
 </body>
 <script>
 (function () {
-  // 1. Замените 123456789 на ваш числовой Telegram user.id
-  const ADMIN_IDS = [7797668859];
+  const ALLOWED_IDS = [892731527, 5215377056];
+  const EDITOR_IDS = [7797668859];
 
-  // 2. Готовые тексты для 12 дней (25 декабря — 5 января)
-  const DEFAULT_CAPTIONS = {
-    "2026-12-25": { title: "Ночь 1 · Начало", text: "Первый маленький секрет этой зимы." },
-    "2026-12-26": { title: "Ночь 2 · Тепло", text: "Только ты, я и тишина за окном." },
-    "2026-12-27": { title: "Ночь 3 · Искра", text: "Ещё один повод ждать вечер." },
-    "2026-12-28": { title: "Ночь 4 · Бархат", text: "Немного ближе, чем вчера." },
-    "2026-12-29": { title: "Ночь 5 · Шёпот", text: "Сохрани это настроение до встречи." },
-    "2026-12-30": { title: "Ночь 6 · Предвкушение", text: "Почти финал года — самое интересное впереди." },
-    "2026-12-31": { title: "Ночь 7 · Бой курантов", text: "Главный кадр уходящего года." },
-    "2027-01-01": { title: "Ночь 8 · Утро после", text: "С новым годом, мой человек." },
-    "2027-01-02": { title: "Ночь 9 · Снег", text: "Зимний вечер, который хочется повторить." },
-    "2027-01-03": { title: "Ночь 10 · Взгляд", text: "Без лишних слов." },
-    "2027-01-04": { title: "Ночь 11 · Почти дома", text: "Предпоследняя тайна календаря." },
-    "2027-01-05": { title: "Ночь 12 · Финал", text: "Последнее окошко — и всё по-настоящему." }
-  };
+  const DAYS_27_TO_05 = [
+    { date: "2026-12-27", label: "27 Декабря", tease: "Маленький повод улыбнуться прямо перед сном." },
+    { date: "2026-12-28", label: "28 Декабря", tease: "Ещё один вечер, который хочется прижать к сердцу." },
+    { date: "2026-12-29", label: "29 Декабря", tease: "Почти середина пути — я всё так же скучаю." },
+    { date: "2026-12-30", label: "30 Декабря", tease: "Предпоследний вдох уходящего года только для нас." },
+    { date: "2026-12-31", label: "31 Декабря", tease: "Главное желание под бой курантов уже загадано." },
+    { date: "2027-01-01", label: "1 Января", tease: "Новый год начался — и я хочу провести его рядом." },
+    { date: "2027-01-02", label: "2 Января", tease: "Тихий зимний кадр, в котором много нежности." },
+    { date: "2027-01-03", label: "3 Января", tease: "Один взгляд — и мороз за окном уже не страшен." },
+    { date: "2027-01-04", label: "4 Января", tease: "Почти финал — самый трепетный момент впереди." },
+    { date: "2027-01-05", label: "5 Января", tease: "Последнее окошко, но не последнее «люблю»." }
+  ];
 
-  // 3. Скрываем верхнюю служебную панель (РЕЖИМ: ПРОСМОТР, статус TG, Инструкция)
-  const hideChrome = () => {
-    document.querySelectorAll("button, a, div, span").forEach((el) => {
+  const tgUserId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+  const isAdminUrl = new URLSearchParams(window.location.search).get("admin") === "1";
+
+  const canView = typeof tgUserId !== "number"  ALLOWED_IDS.includes(tgUserId)  isAdminUrl;
+  const canEdit = (typeof tgUserId === "number" && EDITOR_IDS.includes(tgUserId)) || isAdminUrl;
+
+  window.ADVENT_CONFIG = { days: DAYS_27_TO_05, canView, canEdit };
+
+  function syncUi() {
+    if (!canView && typeof tgUserId === "number") {
+      document.body.innerHTML = "<p style='padding:24px;text-align:center'>Доступ закрыт.</p>";
+      return;
+    }
+    document.querySelectorAll("button, a, span").forEach((el) => {
+      if (el.children.length > 0) return;
       const t = (el.textContent || "").trim();
-      if (
-        t === "Инструкция для Telegram" ||
-        t.startsWith("РЕЖИМ: ПРОСМОТР") ||
-        t.startsWith("Открыто в Telegram")
-      ) {
-        const box = el.closest("header, nav, [class*='bar'], [class*='badge'], [class*='status']") || el;
-        if (box && box !== document.body && box.children.length <= 4) {
-          box.style.display = "none";
-        } else {
-          el.style.display = "none";
-        }
+      if (t === "Инструкция для Telegram") el.style.display = "none";
+      if (!canEdit && (t.includes("РЕЖИМ: ПРОСМОТР") || t.includes("Редактор / Загрузка"))) {
+        el.style.display = "none";
       }
     });
-  };
-
-  // 4. Оставляем кнопку редактора только для ADMIN_IDS (или по ?admin=1 в браузере)
-  const tgUserId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-  const isAdminByUrl = new URLSearchParams(window.location.search).get("admin") === "1";
-  const isAdmin = (typeof tgUserId === "number" && ADMIN_IDS.includes(tgUserId)) || isAdminByUrl;
-
-  const applyEditorAccess = () => {
-    const editorBtn =
-      document.querySelector("[data-editor-btn]") ||
-      document.getElementById("editorBtn") ||
-      Array.from(document.querySelectorAll("button, a")).find((el) =>
-        (el.textContent || "").includes("Редактор")
-      );
-    if (editorBtn && !isAdmin) {
-      editorBtn.remove();
-    }
-  };
-
-  // 5. Подставляем подписи на карточки/модалку, если у дня ещё нет своей подписи
-  const applyDefaultCaptions = () => {
-    document.querySelectorAll("[data-date]").forEach((card) => {
-      const key = card.getAttribute("data-date");
-      const preset = DEFAULT_CAPTIONS[key];
-      if (!preset) return;
-      const titleEl = card.querySelector("[data-caption-title], .caption-title");
-      const textEl = card.querySelector("[data-caption-text], .caption-text");
-      if (titleEl && !titleEl.textContent.trim()) titleEl.textContent = preset.title;
-      if (textEl && !textEl.textContent.trim()) textEl.textContent = preset.text;
-    });
-  };
-
-  const run = () => {
-    hideChrome();
-    applyEditorAccess();
-    applyDefaultCaptions();
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", run);
-  } else {
-    run();
   }
-  setTimeout(run, 400);
+
+  syncUi();
+  new MutationObserver(syncUi).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 
