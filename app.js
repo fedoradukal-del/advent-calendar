@@ -6,6 +6,36 @@
   const Storage = window.AdventStorage;
   const Fx = window.AdventEffects;
   const Tg = window.AdventTelegram;
+   const EDITOR_IDS = [7797668859]; // замените на свой числовой Telegram ID
+
+function getTgUserId() {
+const tg = window.Telegram && window.Telegram.WebApp;
+const user = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+return user && user.id ? Number(user.id) : null;
+}
+
+function isEditorUser() {
+const tgId = getTgUserId();
+if (tgId === null) return false;
+return EDITOR_IDS.includes(tgId);
+}
+
+function applyAccessRules() {
+const canEdit = isEditorUser();
+const editBtn =
+document.getElementById('editModeBtn') ||
+document.querySelector('[data-mode="edit"]');
+   if (editBtn) {
+  editBtn.classList.toggle('hidden', !canEdit);
+  editBtn.style.display = canEdit ? '' : 'none';
+}
+
+if (!canEdit && window.location.hash === '#edit') {
+  window.location.hash = '';
+}
+if (!canEdit && state.mode === 'edit') {
+  state.mode = 'open';
+}
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -169,7 +199,9 @@
       theme: 'velvet',
       totalDays: 14
     };
-    if (window.location.hash === '#edit') state.mode = 'edit';
+    if (window.location.hash === '#edit') {
+  state.mode = isEditorUser() ? 'edit' : 'open';
+} applyAccessRules();
     state.days = days && Object.keys(days).length ? days : Data.createDemoDays();
     state.tgConfig = { ...Data.createDefaultTgConfig(), ...(tgConfig || {}) };
     state.tgLog = Array.isArray(tgLog) ? tgLog : [];
