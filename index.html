@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <!-- Night Sky & Ambient Layers -->
@@ -34,7 +35,7 @@
     <nav class="mode-switch" role="tablist" aria-label="Режим">
       <div class="mode-indicator"></div>
       <button type="button" class="mode-btn active" role="tab" aria-selected="true" data-mode="open">Для него</button>
-      <button type="button" class="mode-btn" role="tab" aria-selected="false" data-mode="edit">Для неё</button>
+     <button type="button" class="mode-btn" role="tab" aria-selected="false" data-mode="edit" id="editModeBtn">Для неё</button>
     </nav>
 
     <div class="topbar-actions">
